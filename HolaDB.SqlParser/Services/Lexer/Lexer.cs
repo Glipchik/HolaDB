@@ -58,11 +58,12 @@ public sealed class Lexer : ILexer
         return nextElement switch
         {
             '\'' => ReadString(sequence, currentIndex),
-            '=' => ReadEqual(sequence, currentIndex),
+            '=' => ReadEqual(currentIndex),
             '!' or '>' or '<' => ReadComparisonOperator(sequence, currentIndex),
             '*' => ReadAsterics(currentIndex),
             '(' => ReadOpenParenthesis(currentIndex),
             ')' => ReadClosedParenthesis(currentIndex),
+            ',' => ReadComma(currentIndex),
             _ => ValueResult<Token>.Failure(Errors.NotSupportedTokenType)
         };
     }
@@ -197,8 +198,11 @@ public sealed class Lexer : ILexer
     private static ValueResult<Token> ReadAsterics(int currentIndex)
         => ValueResult<Token>.Success(new(TokenType.Asterics, "*", currentIndex, 1));
 
-    private static ValueResult<Token> ReadEqual(string sequence, int currentIndex)
+    private static ValueResult<Token> ReadEqual(int currentIndex)
         => ValueResult<Token>.Success(new(TokenType.Equal, "=", currentIndex, 1));
+
+    private static ValueResult<Token> ReadComma(int currentIndex)
+        => ValueResult<Token>.Success(new(TokenType.Comma, ",", currentIndex, 1));
 
     private static bool HasNext(int currentIndex, string sequence)
         => currentIndex + 1 < sequence.Length;
