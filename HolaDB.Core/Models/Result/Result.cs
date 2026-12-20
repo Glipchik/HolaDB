@@ -32,10 +32,16 @@ public record Result
     public static implicit operator Result(Error error) => Failure(error);
 }
 
-public sealed record Error(ErrorType ErrorType, string Message);
+public record Error(ErrorType ErrorType, string Message);
+
+public sealed record ParseError(string Message, int Position, int Length, TokenType? ExpectedType, TokenType ActualType) : Error(ErrorType.UnsuccessfulParsing, Message);
+
 
 public static class Errors
 {
     public static Error NotSupportedTokenType { get; } = new(ErrorType.NotSupportedTokenType, "Not supported token type in the sequence");
     public static Error EmptyCommand { get; } = new(ErrorType.EmptyCommand, "The HSQL command is empty");
+
+    public static Error GetUnexpectedTokenTypeParseError(int Position, int Length, TokenType? ExpectedType, TokenType ActualType) =>
+        new ParseError("Unexpected token was found", Position, Length, ExpectedType, ActualType);
 }

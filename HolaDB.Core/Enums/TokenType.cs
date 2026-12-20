@@ -41,7 +41,7 @@ public enum TokenType
     Varchar,
 
     // Symbols
-    Asterics,
+    Star,
     OpenParenthesis,
     CloseParenthesis,
     Comma,
