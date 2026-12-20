@@ -64,6 +64,7 @@ public sealed class Lexer : ILexer
             '(' => ReadOpenParenthesis(currentIndex),
             ')' => ReadClosedParenthesis(currentIndex),
             ',' => ReadComma(currentIndex),
+            ';' => ReadSemicolon(currentIndex),
             _ => ValueResult<Token>.Failure(Errors.NotSupportedTokenType)
         };
     }
@@ -162,7 +163,7 @@ public sealed class Lexer : ILexer
         }
         while (hasNext && (char.IsDigit(nextElement) || nextElement == '.'));
 
-        return ValueResult<Token>.Success(new(TokenType.IntegerLiteral, sequence[index..currentIndex], index, currentIndex - index));
+        return ValueResult<Token>.Success(new(TokenType.IntegerLiteral, sequence[index..(currentIndex-1)], index, currentIndex - index - 1));
     }
 
     private static ValueResult<Token> ReadComparisonOperator(string sequence, int currentIndex)
@@ -196,13 +197,16 @@ public sealed class Lexer : ILexer
         => ValueResult<Token>.Success(new(TokenType.OpenParenthesis, "(", currentIndex, 1));
 
     private static ValueResult<Token> ReadAsterics(int currentIndex)
-        => ValueResult<Token>.Success(new(TokenType.Asterics, "*", currentIndex, 1));
+        => ValueResult<Token>.Success(new(TokenType.Star, "*", currentIndex, 1));
 
     private static ValueResult<Token> ReadEqual(int currentIndex)
         => ValueResult<Token>.Success(new(TokenType.Equal, "=", currentIndex, 1));
 
     private static ValueResult<Token> ReadComma(int currentIndex)
         => ValueResult<Token>.Success(new(TokenType.Comma, ",", currentIndex, 1));
+
+    private static ValueResult<Token> ReadSemicolon(int currentIndex)
+        => ValueResult<Token>.Success(new(TokenType.Semicolon, ";", currentIndex, 1));
 
     private static bool HasNext(int currentIndex, string sequence)
         => currentIndex + 1 < sequence.Length;
