@@ -41,6 +41,11 @@ public static class Errors
 {
     public static Error NotSupportedTokenType { get; } = new(ErrorType.NotSupportedTokenType, "Not supported token type in the sequence");
     public static Error EmptyCommand { get; } = new(ErrorType.EmptyCommand, "The HSQL command is empty");
+    public static Error InsufficientBufferLength { get; } = new(ErrorType.InsufficientBufferLength, "The buffer length is insufficient");
+    public static Error NullString { get; } = new(ErrorType.NullString, "Writing null string is not yet supported");
+    public static Error UnsuccessfulBinaryReading { get; } = new(ErrorType.UnsuccessfulBinaryReading, "Specified value type could not be read from the buffer");
+    public static Error NegativeStringLength { get; } = new(ErrorType.NegativeStringLength, "String length cannot be negative");
+    public static Error UnknownEncodedCharacters { get; } = new(ErrorType.UnknownEncodedCharacters, "One or more encoded characters are unknown");
 
     public static Error GetUnexpectedTokenTypeParseError(int Position, int Length, TokenType? ExpectedType, TokenType ActualType) =>
         new ParseError("Unexpected token was found", Position, Length, ExpectedType, ActualType);

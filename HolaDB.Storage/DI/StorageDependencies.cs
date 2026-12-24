@@ -1,5 +1,6 @@
 ﻿using HolaDB.Storage.Service.DbStructure;
 using HolaDB.Storage.Service.File;
+using HolaDB.Storage.Service.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HolaDB.Storage.DI;

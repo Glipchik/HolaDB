@@ -149,21 +149,16 @@ public sealed class Lexer : ILexer
     private static ValueResult<Token> ReadNumber(string sequence, int index)
     {
         var currentIndex = index;
-        bool hasNext;
-        char nextElement;
 
-        do
-        {
-            hasNext = HasNext(currentIndex, sequence);
-            nextElement = Peek(sequence, currentIndex, hasNext);
-            if (!hasNext && nextElement == '.')
-                return ValueResult<Token>.Failure(Errors.NotSupportedTokenType);
-
+        while (currentIndex < sequence.Length && char.IsDigit(sequence[currentIndex]))
             currentIndex++;
-        }
-        while (hasNext && (char.IsDigit(nextElement) || nextElement == '.'));
 
-        return ValueResult<Token>.Success(new(TokenType.IntegerLiteral, sequence[index..(currentIndex-1)], index, currentIndex - index - 1));
+        return ValueResult<Token>.Success(
+            new Token(
+                TokenType.IntegerLiteral,
+                sequence[index..currentIndex],
+                index,
+                currentIndex - index));
     }
 
     private static ValueResult<Token> ReadComparisonOperator(string sequence, int currentIndex)

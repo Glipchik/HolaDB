@@ -16,5 +16,6 @@ Parser uses **Recursive Descent Parsing** approach
 
 ## ToDos:
 
-- [ ] Implement **Parser**
+- [x] Implement **Parser**
 - [ ] Implement **Aggregation**
+- [ ] Support null strings

@@ -57,6 +57,21 @@ public class CliClient(IOptions<VersionOptions> VersionOptions, IDatabaseFileMan
                     $"column list: {string.Join(", ", ((SelectStatement)ast.Value).Columns.Select(c => ((ColumnExpression)c).ColumnName))}, " +
                     $"table name: {((SelectStatement)ast.Value).TableName}, no Where clause: {((SelectStatement)ast.Value).Where is null}");
             }
+
+            byte[] buffer = new byte[128];
+
+            var writer = new HolaDB.Storage.Service.Serialization.BinaryWriter(buffer);
+
+            writer.WriteInt32(12345);
+            writer.WriteString("Привет");
+
+            var writtenData = buffer.AsSpan(0, writer.Position);
+
+            var reader = new HolaDB.Storage.Service.Serialization.BinaryReader(writtenData);
+
+            int number = reader.ReadInt32().Value;
+            string text = reader.ReadString().Value!;
+            Console.WriteLine(text);
         }
     }
 }
