@@ -9,6 +9,7 @@ public enum ErrorType
     InsufficientBufferLength = 4,
     NullString = 5,
     UnsuccessfulBinaryReading = 6,
-    NegativeStringLength = 7,
-    UnknownEncodedCharacters = 8,
+    UnsuccessfulBinaryWriting = 7,
+    NegativeStringLength = 8,
+    UnknownEncodedCharacters = 9,
 }

@@ -1,4 +1,6 @@
-﻿using HolaDB.Storage.Constants;
+﻿using HolaDB.Core.Enums;
+using HolaDB.Core.Models.Result;
+using HolaDB.Storage.Constants;
 using HolaDB.Storage.Models.DbStructure;
 using System.Text;
 
@@ -6,78 +8,102 @@ namespace HolaDB.Storage.Service.DbStructure;
 
 internal class HeaderService() : IHeaderService
 {
-    public DatabaseHeader Read(Stream stream)
+    public ValueResult<DatabaseHeader> Read(Stream stream)
     {
-        using var reader = new BinaryReader(
-            stream,
-            Encoding.UTF8,
-            leaveOpen: true);
+        var reader = new Serialization.BinaryReader();
 
-        var magicNumber = reader.ReadBytes(8);
+        var magicNumberReadingResult = reader.TryReadBytes(8, out var magicNumber);
 
-        if(!magicNumber.SequenceEqual(DbStructureConstants.MagicNumber))
+        if(!magicNumberReadingResult.IsSuccess || !magicNumber.SequenceEqual(DbStructureConstants.MagicNumber))
         {
-            throw new InvalidDataException(
-                "Invalid database file: incorrect Magic Number.");
+            return ValueResult<DatabaseHeader>.Failure(
+                new(ErrorType.UnsuccessfulBinaryReading, "Invalid database file: incorrect Magic Number."));
         }
 
-        var dbVersionBytes = reader.ReadBytes(16);
+        var dbVersionBytesReadingResult = reader.TryReadBytes(16, out var dbVersionBytes);
         var dbVersion = Encoding.ASCII.GetString(dbVersionBytes);
 
-        if (dbVersionBytes.Length != 16 || dbVersion is null)
+        if (!dbVersionBytesReadingResult.IsSuccess || dbVersionBytes.Length != 16 || dbVersion is null)
         {
-            throw new InvalidDataException(
-                "Invalid database file: incomplete DB Version.");
+            return ValueResult<DatabaseHeader>.Failure(
+                new(ErrorType.UnsuccessfulBinaryReading, "Invalid database file: incomplete DB Version."));
         }
 
-        var databaseIdBytes = reader.ReadBytes(16);
+        var databaseIdBytesReadingResult = reader.TryReadBytes(16, out var databaseIdBytes);
 
-        if (databaseIdBytes.Length != 16)
+        if (!databaseIdBytesReadingResult.IsSuccess || databaseIdBytes.Length != 16)
         {
-            throw new InvalidDataException(
-                "Invalid database file: incomplete Database ID.");
+            return ValueResult<DatabaseHeader>.Failure(
+                new(ErrorType.UnsuccessfulBinaryReading, "Invalid database file: incomplete Database ID."));
         }
 
         var databaseId = new Guid(databaseIdBytes);
 
-        var createdAt = reader.ReadInt64();
+        var createdAtResult = reader.ReadInt64();
 
-        var pageSize = reader.ReadInt32();
+        if (!createdAtResult.IsSuccess)
+            return ValueResult<DatabaseHeader>.Failure(
+                new(ErrorType.UnsuccessfulBinaryReading, "Invalid database file: incorrect CreatedAt."));
 
-        if (pageSize != 8)
+        var pageSizeResult = reader.ReadInt32();
+
+        if (!pageSizeResult.IsSuccess || pageSizeResult.Value != 8)
+            return ValueResult<DatabaseHeader>.Failure(
+                new(ErrorType.UnsuccessfulBinaryReading, "Invalid database file: incorrect PageSize."));
+
+        var reservedResult = reader.TryReadBytes(12, out var _);
+
+        if (!reservedResult.IsSuccess)
         {
-            throw new InvalidDataException(
-                $"Unsupported page size: {pageSize}.");
-        }
-        var reserved = reader.ReadBytes(12);
-
-        if (reserved.Length != 12)
-        {
-            throw new InvalidDataException(
-                "Invalid database file: incomplete header.");
+            return ValueResult<DatabaseHeader>.Failure(
+                new(ErrorType.UnsuccessfulBinaryReading, "Invalid database file: incorrect Reserved."));
         }
 
-        return new DatabaseHeader(
+        return ValueResult<DatabaseHeader>.Success(new DatabaseHeader(
             DatabaseId: databaseId,
-            CreatedAt: createdAt,
-            DbVersion: dbVersion);
+            CreatedAt: createdAtResult.Value!,
+            DbVersion: dbVersion));
     }
 
-    public void Write(Stream stream, DatabaseHeader databaseHeader)
+    public Result Write(Stream stream, DatabaseHeader databaseHeader)
     {
-        using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        Span<byte> buffer = stackalloc byte[DbStructureConstants.HeaderLength];
+        var writer = new Serialization.BinaryWriter(buffer);
 
-        writer.Write(DbStructureConstants.MagicNumber);
+        var magicNumberResult = writer.WriteBytes(DbStructureConstants.MagicNumber);
+
+        if (!magicNumberResult.IsSuccess)
+            return Result.Failure(Errors.UnsuccessfulBinaryWriting)
 
         var dbVersion = new byte[DbStructureConstants.DbVersionLength];
         Encoding.ASCII.GetBytes(databaseHeader.DbVersion, dbVersion);
-        writer.Write(dbVersion);
+        var dbVersionResult = writer.WriteBytes(dbVersion);
 
-        writer.Write(databaseHeader.DatabaseId.ToByteArray());
-        writer.Write(databaseHeader.CreatedAt);
-        writer.Write(DbStructureConstants.PageSize);
-        writer.Write(new byte[12]);
+        if (!dbVersionResult.IsSuccess)
+            return Result.Failure(Errors.UnsuccessfulBinaryWriting);
 
-        writer.Flush();
+        var databaseIdResult = writer.WriteBytes(databaseHeader.DatabaseId.ToByteArray());
+
+        if (!databaseIdResult.IsSuccess)
+            return Result.Failure(Errors.UnsuccessfulBinaryWriting);
+
+        var createdAtResult = writer.WriteInt64(databaseHeader.CreatedAt);
+
+        if (!createdAtResult.IsSuccess)
+            return Result.Failure(Errors.UnsuccessfulBinaryWriting);
+
+        var pageSizeResult = writer.WriteInt32(DbStructureConstants.PageSize);
+
+        if (!pageSizeResult.IsSuccess)
+            return Result.Failure(Errors.UnsuccessfulBinaryWriting);
+
+        Span<byte> reserved = stackalloc byte[12];
+        var reservedResult = writer.WriteBytes(reserved);
+
+        if (!reservedResult.IsSuccess)
+            return Result.Failure(Errors.UnsuccessfulBinaryWriting);
+
+        stream.Write(buffer);
+        return Result.Success();
     }
 }

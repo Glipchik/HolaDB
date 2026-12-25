@@ -1,10 +1,11 @@
-﻿using HolaDB.Storage.Models.DbStructure;
+﻿using HolaDB.Core.Models.Result;
+using HolaDB.Storage.Models.DbStructure;
 
 namespace HolaDB.Storage.Service.DbStructure;
 
 public interface IHeaderService
 {
-    void Write(Stream stream, DatabaseHeader databaseHeader);
+    Result Write(Stream stream, DatabaseHeader databaseHeader);
 
-    DatabaseHeader Read(Stream stream);
+    ValueResult<DatabaseHeader> Read(Stream stream);
 }
